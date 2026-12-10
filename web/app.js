@@ -54,8 +54,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const hapticToggle = document.getElementById('hapticToggle');
   const sensitivitySelect = document.getElementById('sensitivitySelect');
 
-  // Load Saved Settings from localStorage
-  let backendUrl = localStorage.getItem('saathi_server_url') || serverUrlInput.value.trim();
+  // Load Saved Settings from localStorage (auto-detect hosted origin when served via /app/ or HTTPS)
+  const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const defaultOriginUrl = window.location.pathname.startsWith('/app') || !isLocalHost
+    ? window.location.origin
+    : serverUrlInput.value.trim();
+  const savedServerUrl = localStorage.getItem('saathi_server_url');
+  const isStaleLocalUrl = savedServerUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(savedServerUrl);
+  let backendUrl = (!isLocalHost && isStaleLocalUrl)
+    ? window.location.origin
+    : (savedServerUrl || defaultOriginUrl);
   let speechRate = parseFloat(localStorage.getItem('saathi_speech_rate') || speechRateRange.value);
   let speechPitch = parseFloat(localStorage.getItem('saathi_speech_pitch') || speechPitchRange.value);
   let selectedVoiceURI = localStorage.getItem('saathi_voice_uri_v2') || '';
