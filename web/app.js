@@ -54,16 +54,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const hapticToggle = document.getElementById('hapticToggle');
   const sensitivitySelect = document.getElementById('sensitivitySelect');
 
-  // Load Saved Settings from localStorage (auto-detect hosted origin when served via /app/ or HTTPS)
+  // Load Saved Settings from localStorage (supports ?backend=https://... and /app/ same-origin)
+  const urlParams = new URLSearchParams(window.location.search);
+  const queryBackend = (urlParams.get('backend') || '').trim().replace(/\/+$/, '');
+  const isHostedAppMount = window.location.pathname.startsWith('/app');
   const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  const defaultOriginUrl = window.location.pathname.startsWith('/app') || !isLocalHost
-    ? window.location.origin
-    : serverUrlInput.value.trim();
-  const savedServerUrl = localStorage.getItem('saathi_server_url');
+  const defaultOriginUrl = isHostedAppMount ? window.location.origin : serverUrlInput.value.trim();
+  const savedServerUrl = (localStorage.getItem('saathi_server_url') || '').trim().replace(/\/+$/, '');
   const isStaleLocalUrl = savedServerUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(savedServerUrl);
-  let backendUrl = (!isLocalHost && isStaleLocalUrl)
-    ? window.location.origin
-    : (savedServerUrl || defaultOriginUrl);
+
+  let backendUrl = defaultOriginUrl;
+  if (/^https?:\/\//i.test(queryBackend)) {
+    backendUrl = queryBackend;
+    localStorage.setItem('saathi_server_url', backendUrl);
+  } else if (isHostedAppMount && !isLocalHost && isStaleLocalUrl) {
+    backendUrl = window.location.origin;
+  } else if (savedServerUrl) {
+    backendUrl = savedServerUrl;
+  }
   let speechRate = parseFloat(localStorage.getItem('saathi_speech_rate') || speechRateRange.value);
   let speechPitch = parseFloat(localStorage.getItem('saathi_speech_pitch') || speechPitchRange.value);
   let selectedVoiceURI = localStorage.getItem('saathi_voice_uri_v2') || '';
