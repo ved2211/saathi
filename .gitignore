@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+*.env
+
+# PyTorch & ML Cache
+.cache/
+*.pt
+*.pth
+*.bin
+*.onnx
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Flutter / Dart
+saathi_app/.dart_tool/
+saathi_app/.flutter-plugins
+saathi_app/.flutter-plugins-dependencies
+saathi_app/.pub-cache/
+saathi_app/.pub/
+saathi_app/build/
+saathi_app/ios/Pods/
+saathi_app/ios/.symlinks/
+
+# OS Specific
+.DS_Store
+Thumbs.db
+
+# Test & Notebook Caches
+.pytest_cache/
+.ipynb_checkpoints/

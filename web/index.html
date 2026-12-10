@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saathi AI - Accessible Scene Description & Hazard Assistant</title>
+  <meta name="description" content="AI-powered scene description, obstacle detection, and text reader website for visually impaired users.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=15">
+</head>
+<body class="dark-theme">
+  <!-- Screen Reader Onboarding Live Region -->
+  <div id="srAnnouncement" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <span class="logo-icon" aria-hidden="true">👁️</span>
+        <h1>Saathi Vision Web</h1>
+      </div>
+      <div class="header-actions">
+        <div id="offlineBadge" class="status-badge online" aria-label="Network Status: Online">
+          <span class="status-dot"></span>
+          <span id="offlineText">Online</span>
+        </div>
+        <div id="healthBadge" class="status-badge" aria-label="Backend Server Status: Checking">
+          <span class="status-dot"></span>
+          <span id="healthText">Checking Server...</span>
+        </div>
+        <a href="#settingsSection" class="btn-secondary" aria-label="Jump to Settings and Voice Controls">
+          ⚙️ Settings
+        </a>
+        <button id="themeToggleBtn" class="btn-icon" aria-label="Toggle High Contrast Light and Dark Theme">
+          ☀️/🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Camera Viewfinder Section -->
+    <section class="camera-section" aria-label="Webcam Viewfinder">
+      <div class="viewfinder-card">
+        <video id="webcam" autoplay playsinline muted aria-label="Live Camera Stream"></video>
+        <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+        <canvas id="snapshotCanvas" style="display: none;"></canvas>
+        <div id="overlayBanner" class="overlay-banner" style="display: none;">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="overlayText">Analyzing Scene...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spoken Audio Announcement & Result Card -->
+    <section class="result-section" aria-label="Scan Results">
+      <div class="result-card" id="resultCard" tabindex="0" role="region" aria-live="polite" aria-label="Analysis Output Result">
+        <div class="result-header">
+          <h2>Latest Announcement</h2>
+          <div class="audio-controls">
+            <button id="respeakBtn" class="btn-secondary" aria-label="Re-speak last result aloud (Hotkey: R or Spacebar)">
+              🔊 Re-speak (R)
+            </button>
+            <button id="stopAudioBtn" class="btn-secondary" aria-label="Stop audio output">
+              ⏹️ Stop Speech
+            </button>
+          </div>
+        </div>
+        <p id="resultText" class="result-text">
+          Welcome to Saathi Web. Say "Describe", "Detect Obstacles", or "Read Text" hands-free, or click any mode button below.
+        </p>
+      </div>
+    </section>
+
+    <!-- Dedicated Object Distance Tracker Section -->
+    <section class="distance-section" aria-label="Object Distances">
+      <div class="distance-card" id="distanceCard" role="region" aria-live="polite" aria-label="Detected Object Distances">
+        <div class="distance-header">
+          <div class="distance-title-group">
+            <h2>📏 Object Distances</h2>
+            <span id="nearestDistanceBadge" class="nearest-badge" aria-live="polite">No objects measured</span>
+          </div>
+          <button id="speakDistancesBtn" class="btn-secondary" aria-label="Speak all detected object distances aloud">
+            🔊 Speak Distances
+          </button>
+        </div>
+        <div id="safePathBanner" class="safe-path-banner" aria-live="polite">
+          🧭 Path guidance will appear here after scanning obstacles.
+        </div>
+        <div id="distanceGrid" class="distance-grid">
+          <p class="empty-distance">No objects scanned yet. Run Detect Obstacles, Full Analysis, or Live Stream to measure how far objects are.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Action Buttons (High Contrast, Large Touch Targets >64px) -->
+    <section class="actions-section" aria-label="Scan Modes">
+      <div class="actions-grid">
+        <button id="btnDescribe" class="btn-mode btn-yellow" aria-label="Describe Scene. Click to take a photo and hear a natural language description of your environment.">
+          <span class="btn-icon" aria-hidden="true">📷</span>
+          <span class="btn-label">DESCRIBE SCENE</span>
+        </button>
+
+        <button id="btnObstacles" class="btn-mode btn-blue" aria-label="Detect Obstacles. Click to scan for nearby chairs, doors, people, and physical hazards with distance warnings.">
+          <span class="btn-icon" aria-hidden="true">⚠️</span>
+          <span class="btn-label">DETECT OBSTACLES</span>
+        </button>
+
+        <button id="btnReadText" class="btn-mode btn-green" aria-label="Read Text. Click to read signs, documents, or labels aloud using optical character recognition.">
+          <span class="btn-icon" aria-hidden="true">📄</span>
+          <span class="btn-label">READ TEXT</span>
+        </button>
+
+        <button id="btnFullAnalyze" class="btn-mode btn-purple" aria-label="Full Scene Analysis. Click for a combined caption, hazard scan, and text readout.">
+          <span class="btn-icon" aria-hidden="true">✨</span>
+          <span class="btn-label">FULL ANALYSIS</span>
+        </button>
+      </div>
+
+      <!-- Secondary Stream, Reading Mode & Voice Controls -->
+      <div class="secondary-actions">
+        <button id="btnLiveStream" class="btn-secondary-large btn-outline" aria-label="Live Stream Scanner. Click to toggle real-time continuous hazard monitoring.">
+          <span class="btn-icon" aria-hidden="true">📹</span>
+          <span id="liveStreamLabel">START LIVE STREAM</span>
+        </button>
+
+        <button id="btnVoiceCommand" class="btn-secondary-large btn-red" aria-label="Hands-Free Voice Control. Click or press V key to toggle always-listening voice commands.">
+          <span class="btn-icon" aria-hidden="true">🎤</span>
+          <span id="voiceCommandLabel">HANDS-FREE VOICE: ON (V)</span>
+        </button>
+
+        <button id="btnSosAlert" class="btn-secondary-large btn-sos" aria-label="Alert Family on WhatsApp with your live GPS location and surroundings.">
+          <span class="btn-icon" aria-hidden="true">🆘</span>
+          <span>ALERT FAMILY (WHATSAPP)</span>
+        </button>
+      </div>
+
+      <!-- Focused Reading Mode Bar -->
+      <div class="reading-mode-bar">
+        <label for="readModeSelect"><strong>📖 Read Text Mode:</strong></label>
+        <select id="readModeSelect" aria-label="Select Focused Reading Mode">
+          <option value="general" selected>General Signs &amp; Text</option>
+          <option value="document">Document Paragraph</option>
+          <option value="medicine">Medicine Label (Dosage &amp; Expiry)</option>
+          <option value="currency">Currency Note Detection</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- History Log Section -->
+    <section class="history-section" aria-label="Scan History Log">
+      <div class="history-card">
+        <div class="history-header">
+          <h2>📜 Scan History Log</h2>
+          <button id="clearHistoryBtn" class="btn-secondary btn-danger" aria-label="Clear all saved scan history items">
+            🗑️ Clear History
+          </button>
+        </div>
+        <div id="historyList" class="history-list" aria-live="polite">
+          <p class="empty-history">No scan history recorded yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audio, Haptics & Server Settings -->
+    <section id="settingsSection" class="settings-section" aria-label="Web App Settings">
+      <div class="settings-card">
+        <div class="settings-header">
+          <h2>⚙️ Settings &amp; Voice</h2>
+        </div>
+        <div class="setting-group">
+          <label for="serverUrlInput"><strong>Server URL:</strong></label>
+          <input type="url" id="serverUrlInput" value="http://localhost:8000" aria-label="Backend Server API URL">
+        </div>
+        <div class="setting-group">
+          <label for="speechRateRange"><strong>Speed:</strong> <span id="speechRateVal">1.0x</span></label>
+          <input type="range" id="speechRateRange" min="0.5" max="2.0" step="0.1" value="1.0" aria-label="Speech Speed Rate">
+        </div>
+        <div class="setting-group">
+          <label for="speechPitchRange"><strong>Pitch:</strong> <span id="speechPitchVal">1.0</span></label>
+          <input type="range" id="speechPitchRange" min="0.5" max="1.5" step="0.1" value="1.0" aria-label="Speech Pitch">
+        </div>
+        <div class="setting-group">
+          <label for="voiceSelect"><strong>Voice:</strong></label>
+          <select id="voiceSelect" aria-label="Select Natural Speech Voice">
+            <option value="">Auto (AI Neural Voice + Browser Fallback)</option>
+          </select>
+          <button id="testVoiceBtn" class="btn-secondary" type="button" aria-label="Test selected voice">🔊 Test</button>
+          <span id="voiceStatusText" class="distance-item-meta" aria-live="polite">Voice Engine: Initializing...</span>
+        </div>
+        <div class="setting-group">
+          <label for="languageSelect"><strong>Language:</strong></label>
+          <select id="languageSelect" aria-label="Select App Language">
+            <option value="en" selected>English (en)</option>
+            <option value="hi">हिन्दी / Hindi (hi)</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="sonarToggle"><strong>Sonar Proximity Beeps:</strong></label>
+          <input type="checkbox" id="sonarToggle" checked aria-label="Toggle Sonar Proximity Audio Beeps">
+        </div>
+        <div class="setting-group">
+          <label for="hapticToggle"><strong>Vibration Haptics:</strong></label>
+          <input type="checkbox" id="hapticToggle" checked aria-label="Toggle Vibration Haptic Feedback">
+        </div>
+        <div class="setting-group">
+          <label for="familyNameInput"><strong>Family Name:</strong></label>
+          <input type="text" id="familyNameInput" placeholder="e.g. Mom / Brother" aria-label="Emergency Family Contact Name">
+        </div>
+        <div class="setting-group">
+          <label for="familyPhoneInput"><strong>Family WhatsApp:</strong></label>
+          <input type="tel" id="familyPhoneInput" placeholder="e.g. +919876543210" aria-label="Emergency Family WhatsApp Phone Number with Country Code">
+        </div>
+        <div class="setting-group">
+          <label for="sensitivitySelect"><strong>Sensitivity:</strong></label>
+          <select id="sensitivitySelect" aria-label="Obstacle Detection Sensitivity">
+            <option value="0.15">High (0.15)</option>
+            <option value="0.25" selected>Medium (0.25)</option>
+            <option value="0.40">Low (0.40)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=16"></script>
+</body>
+</html>
